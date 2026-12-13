@@ -1,0 +1,55 @@
+import uuid
+from datetime import datetime
+
+import sqlalchemy as sa
+from sqlalchemy.orm import Mapped, mapped_column
+
+from core.db.model import Base
+from core.db.util import datetime_tz, uuid_pk
+from lib.util import get_datetime
+
+from .enums import Platform
+
+
+class Post(Base):
+    __tablename__ = "posts"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    campaign_id: Mapped[uuid.UUID] = mapped_column(
+        sa.UUID(as_uuid=True),
+        sa.ForeignKey("campaigns.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    platform: Mapped[Platform] = mapped_column(
+        sa.Enum(
+            Platform,
+            name="post_platform",
+            native_enum=False,
+            values_callable=lambda enum_type: [
+                member.value for member in enum_type
+            ],
+        ),
+        nullable=False,
+    )
+    url: Mapped[str] = mapped_column(sa.String(2048), nullable=False)
+    uploaded_at: Mapped[datetime] = datetime_tz()
+    created_at: Mapped[datetime] = datetime_tz()
+    updated_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True),
+        nullable=False,
+        default=get_datetime,
+        onupdate=get_datetime,
+    )
+
+    __table_args__ = (
+        sa.CheckConstraint(
+            "length(trim(url)) > 0",
+            name="ck_posts_url_not_empty",
+        ),
+        sa.UniqueConstraint(
+            "campaign_id",
+            "url",
+            name="uq_posts_campaign_url",
+        ),
+    )

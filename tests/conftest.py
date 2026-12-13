@@ -20,6 +20,8 @@ from campaign.service import CampaignService
 from core.db.client import DB_ENGINE
 from core.db.model import Base
 from core.db.session import get_db_session
+from post.model import Post
+from post.service import PostService
 
 
 # Infrastructure Fixtures
@@ -40,6 +42,11 @@ def campaign_service() -> CampaignService:
     return CampaignService()
 
 
+@pytest.fixture
+def post_service() -> PostService:
+    return PostService()
+
+
 @pytest_asyncio.fixture(loop_scope="session", autouse=True)
 async def clean_campaigns():
     async with get_db_session() as db_sess:
@@ -49,6 +56,17 @@ async def clean_campaigns():
 
     async with get_db_session() as db_sess:
         await db_sess.execute(delete(Campaign))
+
+
+@pytest_asyncio.fixture(loop_scope="session", autouse=True)
+async def clean_posts():
+    async with get_db_session() as db_sess:
+        await db_sess.execute(delete(Post))
+
+    yield
+
+    async with get_db_session() as db_sess:
+        await db_sess.execute(delete(Post))
 
 
 @pytest_asyncio.fixture(loop_scope="session")

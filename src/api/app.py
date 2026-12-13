@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from api.middleware.exception import ExceptionHandlerMiddleware
 from campaign.router import router as campaign_router
+from post.router import router as post_router
 
 app = FastAPI(title="Media Manager API")
 
@@ -10,3 +11,4 @@ app.add_middleware(ExceptionHandlerMiddleware)
 
 # Routers
 app.include_router(campaign_router)
+app.include_router(post_router)
