@@ -9,6 +9,7 @@ dependencies = [
     "aiosqlite>=0.22.1",
     "aiosqlite3>=0.3.0",
     "alembic>=1.20.1",
+    "asgi-lifespan>=2.1.0",
     "blessed>=1.53.0",
     "fastapi>=0.168.0",
     "httpx>=0.29.0",
