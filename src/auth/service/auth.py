@@ -17,7 +17,7 @@ class AuthService:
             with open(self._access_token_path, "r") as f:
                 data = json.load(f)
 
-            if data["created_at"] + data["expires_in"] < get_datetime().timestamp():
+            if data["created_at"] + data["expires_in"] > get_datetime().timestamp():
                 return data["access_token"]
 
         data = await self._fetch_access_token()
