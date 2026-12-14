@@ -20,3 +20,6 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
 ) or f"sqlite+aiosqlite:///{(DATA_DIR / 'media_manager.db').as_posix()}"
+
+# Ensemble Data API
+ENSEMBLE_DATA_API_KEY = os.environ.get("ENSEMBLE_DATA_API_KEY")
