@@ -1,19 +1,43 @@
 import uuid
+from collections.abc import Mapping
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campaign.service import CampaignService
+from socialmedia.base import SocialMedia
+from socialmedia.exc import SocialMediaResponseException
+from socialmedia.tiktok import TikTok
 
-from .enums import Platform, PostSortField, SortOrder
-from .exc import PostAlreadyExistsException, PostNotFoundException
-from .model import Post
-from .schema import PostCreate, PostResponse, PostUpdate
+from post.enums import Platform, PostSortField, SortOrder
+from post.exc import (
+    PostAlreadyExistsException,
+    PostNotFoundException,
+    UnsupportedPlatformException,
+)
+from post.model import Post
+from post.util import detect_platform
+from post.schema import PostCreate, PostResponse, PostUpdate
 
 
 class PostService:
-    def __init__(self, campaign_service: CampaignService | None = None):
+    def __init__(
+        self,
+        campaign_service: CampaignService | None = None,
+        platforms: Mapping[Platform, SocialMedia] | None = None,
+    ):
         self.campaign_service = campaign_service or CampaignService()
+        self.platforms = (
+            dict(platforms)
+            if platforms is not None
+            else {Platform.TIKTOK: TikTok()}
+        )
+
+    def _get_platform_client(self, platform: Platform) -> SocialMedia:
+        client = self.platforms.get(platform)
+        if client is None:
+            raise UnsupportedPlatformException(platform.value)
+        return client
 
     async def _ensure_url_is_available(
         self,
@@ -33,6 +57,21 @@ class PostService:
         if await db_sess.scalar(query) is not None:
             raise PostAlreadyExistsException()
 
+    async def list_all(
+        self,
+        db_sess: AsyncSession,
+        *,
+        campaign_id: uuid.UUID | None = None,
+    ) -> list[PostResponse]:
+        query = select(Post)
+        if campaign_id is not None:
+            query = query.where(Post.campaign_id == campaign_id)
+
+        result = await db_sess.execute(query.order_by(Post.created_at, Post.id))
+        return [
+            PostResponse.from_model(post) for post in result.scalars().all()
+        ]
+
     async def create(
         self, request: PostCreate, db_sess: AsyncSession
     ) -> PostResponse:
@@ -41,11 +80,19 @@ class PostService:
             db_sess, request.campaign_id, request.url
         )
 
+        platform = detect_platform(request.url)
+        client = self._get_platform_client(platform)
+        fetched = await client.get_post(request.url)
+        if fetched.uploaded_at is None:
+            raise SocialMediaResponseException(
+                "Social media response did not include uploaded_at"
+            )
+
         post = Post(
             campaign_id=request.campaign_id,
-            platform=request.platform,
+            platform=platform,
             url=request.url,
-            uploaded_at=request.uploaded_at,
+            uploaded_at=fetched.uploaded_at,
         )
         db_sess.add(post)
         await db_sess.flush()
@@ -116,11 +163,9 @@ class PostService:
         if request.campaign_id is not None:
             post.campaign_id = request.campaign_id
 
-        if request.platform is not None:
-            post.platform = request.platform
-
         if request.url is not None:
             post.url = request.url
+            post.platform = detect_platform(request.url)
 
         if request.uploaded_at is not None:
             post.uploaded_at = request.uploaded_at

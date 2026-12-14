@@ -10,7 +10,7 @@ async def test_update_post_changes_url(fastapi_client):
     campaign = await create_campaign_for_posts(fastapi_client)
     created = await create_post(fastapi_client, uuid.UUID(campaign["id"]))
 
-    new_url = "https://www.tiktok.com/@creator/video/updated"
+    new_url = "https://www.tiktok.com/@creator/video/1000000010"
     response = await fastapi_client.patch(
         f"/api/v1/posts/{created['id']}",
         json={"url": new_url},
@@ -27,7 +27,7 @@ async def test_update_post_changes_url(fastapi_client):
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_update_post_changes_platform_and_uploaded_at(fastapi_client):
+async def test_update_post_changes_uploaded_at(fastapi_client):
     campaign = await create_campaign_for_posts(fastapi_client)
     created = await create_post(fastapi_client, uuid.UUID(campaign["id"]))
 
@@ -39,7 +39,7 @@ async def test_update_post_changes_platform_and_uploaded_at(fastapi_client):
 
     assert response.status_code == 200
     updated = response.json()
-    assert updated["platform"] == "instagram"
+    assert updated["platform"] == "tiktok"
     assert updated["uploaded_at"].startswith(uploaded_at[:19])
 
 
@@ -75,7 +75,7 @@ async def test_update_post_keeps_fields_when_body_is_empty(fastapi_client):
 async def test_update_post_returns_404_when_missing(fastapi_client):
     response = await fastapi_client.patch(
         f"/api/v1/posts/{uuid.uuid4()}",
-        json={"platform": "instagram"},
+        json={},
     )
 
     assert response.status_code == 404
@@ -102,7 +102,7 @@ async def test_update_post_rejects_duplicate_url_in_same_campaign(
 ):
     campaign = await create_campaign_for_posts(fastapi_client)
     campaign_id = uuid.UUID(campaign["id"])
-    url = "https://www.tiktok.com/@creator/video/taken"
+    url = "https://www.tiktok.com/@creator/video/1000000011"
     await create_post(fastapi_client, campaign_id, url=url)
     second = await create_post(fastapi_client, campaign_id)
 
@@ -121,7 +121,7 @@ async def test_update_post_rejects_moving_to_campaign_with_same_url(
 ):
     first = await create_campaign_for_posts(fastapi_client)
     second = await create_campaign_for_posts(fastapi_client)
-    url = "https://www.tiktok.com/@creator/video/shared"
+    url = "https://www.tiktok.com/@creator/video/1000000012"
     await create_post(fastapi_client, uuid.UUID(first["id"]), url=url)
     second_post = await create_post(
         fastapi_client, uuid.UUID(second["id"]), url=url
@@ -150,13 +150,13 @@ async def test_update_post_rejects_invalid_url(fastapi_client):
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_update_post_rejects_unknown_platform(fastapi_client):
+async def test_update_post_rejects_unsupported_platform_url(fastapi_client):
     campaign = await create_campaign_for_posts(fastapi_client)
     created = await create_post(fastapi_client, uuid.UUID(campaign["id"]))
 
     response = await fastapi_client.patch(
         f"/api/v1/posts/{created['id']}",
-        json={"platform": "myspace"},
+        json={"url": "https://example.com/@creator/video/123"},
     )
 
     assert response.status_code == 422
@@ -166,7 +166,7 @@ async def test_update_post_rejects_unknown_platform(fastapi_client):
 async def test_update_post_rejects_invalid_id(fastapi_client):
     response = await fastapi_client.patch(
         "/api/v1/posts/not-a-uuid",
-        json={"platform": "instagram"},
+        json={},
     )
 
     assert response.status_code == 422

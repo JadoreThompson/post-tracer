@@ -5,16 +5,22 @@ from datetime import datetime
 from typing import Annotated
 from urllib.parse import urlparse
 
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, StringConstraints
 
 from .enums import Platform
+from .exc import UnsupportedPlatformException
 from .model import Post
+from .util import detect_platform
 
 
 def _validate_url(url: str) -> str:
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise ValueError("url must be an absolute http(s) URL")
+    try:
+        detect_platform(url)
+    except UnsupportedPlatformException as exc:
+        raise ValueError(str(exc)) from exc
     return url
 
 
@@ -27,14 +33,11 @@ PostUrl = Annotated[
 
 class PostCreate(BaseModel):
     campaign_id: uuid.UUID
-    platform: Platform
     url: PostUrl
-    uploaded_at: datetime = Field(...)
 
 
 class PostUpdate(BaseModel):
     campaign_id: uuid.UUID | None = None
-    platform: Platform | None = None
     url: PostUrl | None = None
     uploaded_at: datetime | None = None
 

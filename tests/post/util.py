@@ -3,7 +3,6 @@ from datetime import UTC, datetime, timedelta
 
 from campaign.schema import CampaignCreate, CampaignResponse
 from core.db.session import get_db_session
-from post.enums import Platform
 from post.schema import PostCreate
 
 POST_RESPONSE_FIELDS = {
@@ -28,24 +27,20 @@ def as_utc(value: datetime) -> datetime:
 
 
 def make_post_create(campaign_id: uuid.UUID, **overrides) -> PostCreate:
-    suffix = uuid.uuid4().hex
+    suffix = uuid.uuid4().int
     values = {
         "campaign_id": campaign_id,
-        "platform": Platform.TIKTOK,
         "url": f"https://www.tiktok.com/@creator/video/{suffix}",
-        "uploaded_at": make_uploaded_at(),
     }
     values.update(overrides)
     return PostCreate(**values)
 
 
 def make_post_payload(campaign_id: uuid.UUID, **overrides) -> dict:
-    suffix = uuid.uuid4().hex
+    suffix = uuid.uuid4().int
     values = {
         "campaign_id": str(campaign_id),
-        "platform": Platform.TIKTOK.value,
         "url": f"https://www.tiktok.com/@creator/video/{suffix}",
-        "uploaded_at": make_uploaded_at().isoformat(),
     }
     values.update(overrides)
     return values

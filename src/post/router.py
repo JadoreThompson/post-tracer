@@ -7,7 +7,7 @@ from api.deps import get_db_session_dep, get_post_service
 from api.schema import PaginatedResponse
 from .enums import Platform, PostSortField, SortOrder
 from .schema import PostCreate, PostResponse, PostUpdate
-from .service import PostService
+from .service.post import PostService
 
 router = APIRouter(prefix="/api/v1/posts", tags=["Posts"])
 

@@ -1,6 +1,7 @@
 import uuid
 
 import pytest
+from pydantic import ValidationError
 
 from campaign.exc import CampaignNotFoundException
 from core.db.session import get_db_session
@@ -19,7 +20,7 @@ async def test_update_changes_url(post_service, campaign_service):
     async with get_db_session() as db_sess:
         post = await post_service.create(make_post_create(campaign.id), db_sess)
 
-    new_url = "https://www.tiktok.com/@creator/video/updated"
+    new_url = "https://www.tiktok.com/@creator/video/1000000001"
     async with get_db_session() as db_sess:
         result = await post_service.update(
             post.id, PostUpdate(url=new_url), db_sess
@@ -27,6 +28,7 @@ async def test_update_changes_url(post_service, campaign_service):
 
     assert result.id == post.id
     assert result.url == new_url
+    assert result.platform == Platform.TIKTOK
 
     async with get_db_session() as db_sess:
         stored = await db_sess.get(Post, post.id)
@@ -34,26 +36,9 @@ async def test_update_changes_url(post_service, campaign_service):
     assert stored.url == new_url
 
 
-@pytest.mark.asyncio(loop_scope="session")
-async def test_update_changes_platform(post_service, campaign_service):
-    campaign = await seed_campaign(campaign_service)
-
-    async with get_db_session() as db_sess:
-        post = await post_service.create(make_post_create(campaign.id), db_sess)
-
-    async with get_db_session() as db_sess:
-        result = await post_service.update(
-            post.id,
-            PostUpdate(platform=Platform.INSTAGRAM),
-            db_sess,
-        )
-
-    assert result.platform == Platform.INSTAGRAM
-
-    async with get_db_session() as db_sess:
-        stored = await db_sess.get(Post, post.id)
-
-    assert stored.platform == Platform.INSTAGRAM
+def test_update_rejects_unsupported_platform_url():
+    with pytest.raises(ValidationError):
+        PostUpdate(url="https://example.com/@creator/video/123")
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -118,9 +103,9 @@ async def test_update_keeps_fields_that_are_not_provided(
         result = await post_service.update(post.id, PostUpdate(), db_sess)
 
     assert result.campaign_id == campaign.id
-    assert result.platform == request.platform
+    assert result.platform == Platform.TIKTOK
     assert result.url == request.url
-    assert as_utc(result.uploaded_at) == as_utc(request.uploaded_at)
+    assert as_utc(result.uploaded_at) == as_utc(post.uploaded_at)
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -165,17 +150,15 @@ async def test_update_raises_when_url_exists_on_another_platform(
     post_service, campaign_service
 ):
     campaign = await seed_campaign(campaign_service)
-    shared_url = "https://example.com/shared/video"
+    shared_url = "https://www.tiktok.com/@creator/video/1000000002"
 
     async with get_db_session() as db_sess:
         await post_service.create(
-            make_post_create(
-                campaign.id, platform=Platform.TIKTOK, url=shared_url
-            ),
+            make_post_create(campaign.id, url=shared_url),
             db_sess,
         )
         second = await post_service.create(
-            make_post_create(campaign.id, platform=Platform.INSTAGRAM),
+            make_post_create(campaign.id),
             db_sess,
         )
 
@@ -194,7 +177,7 @@ async def test_update_allows_url_used_in_another_campaign(
 ):
     first = await seed_campaign(campaign_service)
     second = await seed_campaign(campaign_service)
-    shared_url = "https://example.com/shared/video"
+    shared_url = "https://www.tiktok.com/@creator/video/1000000003"
 
     async with get_db_session() as db_sess:
         await post_service.create(
@@ -221,7 +204,7 @@ async def test_update_raises_when_moving_to_campaign_with_same_url(
 ):
     first = await seed_campaign(campaign_service)
     second = await seed_campaign(campaign_service)
-    shared_url = "https://example.com/shared/video"
+    shared_url = "https://www.tiktok.com/@creator/video/1000000004"
 
     async with get_db_session() as db_sess:
         await post_service.create(
@@ -246,7 +229,7 @@ async def test_update_raises_when_post_is_missing(post_service):
         async with get_db_session() as db_sess:
             await post_service.update(
                 uuid.uuid4(),
-                PostUpdate(url="https://example.com/video"),
+                PostUpdate(url="https://www.tiktok.com/@creator/video/1000000005"),
                 db_sess,
             )
 

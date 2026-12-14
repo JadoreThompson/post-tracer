@@ -13,14 +13,16 @@ from .util import (
 async def _seed(fastapi_client, campaign_id: uuid.UUID, count: int, **overrides):
     posts = []
     for index in range(count):
-        posts.append(
-            await create_post(
-                fastapi_client,
-                campaign_id,
-                uploaded_at=make_uploaded_at(days_ago=count - index).isoformat(),
-                **overrides,
-            )
+        post = await create_post(fastapi_client, campaign_id, **overrides)
+        uploaded_at = make_uploaded_at(
+            days_ago=count - index
+        ).isoformat()
+        response = await fastapi_client.patch(
+            f"/api/v1/posts/{post['id']}",
+            json={"uploaded_at": uploaded_at},
         )
+        assert response.status_code == 200, response.text
+        posts.append(response.json())
     return posts
 
 
@@ -108,10 +110,7 @@ async def test_list_posts_filters_by_campaign(fastapi_client):
 async def test_list_posts_filters_by_platform(fastapi_client):
     campaign = await create_campaign_for_posts(fastapi_client)
     campaign_id = uuid.UUID(campaign["id"])
-    tiktok_posts = await _seed(
-        fastapi_client, campaign_id, 2, platform="tiktok"
-    )
-    await _seed(fastapi_client, campaign_id, 1, platform="instagram")
+    tiktok_posts = await _seed(fastapi_client, campaign_id, 2)
 
     response = await fastapi_client.get(
         "/api/v1/posts/", params={"platform": "tiktok"}
@@ -121,6 +120,13 @@ async def test_list_posts_filters_by_platform(fastapi_client):
     assert {post["id"] for post in response.json()["data"]} == {
         post["id"] for post in tiktok_posts
     }
+
+    response = await fastapi_client.get(
+        "/api/v1/posts/", params={"platform": "instagram"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"] == []
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -163,7 +169,7 @@ async def test_list_posts_sorts_by_updated_at(fastapi_client):
 
     await fastapi_client.patch(
         f"/api/v1/posts/{oldest['id']}",
-        json={"url": "https://www.tiktok.com/@creator/video/updated"},
+        json={"url": "https://www.tiktok.com/@creator/video/1000000007"},
     )
 
     response = await fastapi_client.get(

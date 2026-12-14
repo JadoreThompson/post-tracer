@@ -7,22 +7,20 @@ from post.schema import PostUpdate
 from .util import make_post_create, make_uploaded_at, seed_campaign
 
 
-async def _seed(
-    post_service,
-    campaign_id,
-    count: int,
-    *,
-    platform: Platform = Platform.TIKTOK,
-):
+async def _seed(post_service, campaign_id, count: int):
     posts = []
     async with get_db_session() as db_sess:
         for index in range(count):
-            request = make_post_create(
-                campaign_id,
-                platform=platform,
-                uploaded_at=make_uploaded_at(days_ago=count - index),
+            request = make_post_create(campaign_id)
+            post = await post_service.create(request, db_sess)
+            post = await post_service.update(
+                post.id,
+                PostUpdate(
+                    uploaded_at=make_uploaded_at(days_ago=count - index)
+                ),
+                db_sess,
             )
-            posts.append(await post_service.create(request, db_sess))
+            posts.append(post)
     return posts
 
 
@@ -91,17 +89,22 @@ async def test_list_filters_by_campaign(post_service, campaign_service):
 @pytest.mark.asyncio(loop_scope="session")
 async def test_list_filters_by_platform(post_service, campaign_service):
     campaign = await seed_campaign(campaign_service)
-    tiktok_posts = await _seed(
-        post_service, campaign.id, 2, platform=Platform.TIKTOK
-    )
-    await _seed(post_service, campaign.id, 1, platform=Platform.INSTAGRAM)
+    posts = await _seed(post_service, campaign.id, 2)
 
     async with get_db_session() as db_sess:
         page, has_next = await post_service.list(
             db_sess, platform=Platform.TIKTOK
         )
 
-    assert {post.id for post in page} == {post.id for post in tiktok_posts}
+    assert {post.id for post in page} == {post.id for post in posts}
+    assert has_next is False
+
+    async with get_db_session() as db_sess:
+        page, has_next = await post_service.list(
+            db_sess, platform=Platform.INSTAGRAM
+        )
+
+    assert page == []
     assert has_next is False
 
 
@@ -159,7 +162,7 @@ async def test_list_sorts_by_updated_at(post_service, campaign_service):
     async with get_db_session() as db_sess:
         await post_service.update(
             oldest.id,
-            PostUpdate(url="https://www.tiktok.com/@creator/video/updated"),
+            PostUpdate(url="https://www.tiktok.com/@creator/video/1000000006"),
             db_sess,
         )
 

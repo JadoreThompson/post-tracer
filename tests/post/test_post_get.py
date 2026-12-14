@@ -3,6 +3,7 @@ import uuid
 import pytest
 
 from core.db.session import get_db_session
+from post.enums import Platform
 from post.exc import PostNotFoundException
 
 from .util import make_post_create, seed_campaign
@@ -21,7 +22,7 @@ async def test_get_returns_post(post_service, campaign_service):
 
     assert post.id == created.id
     assert post.campaign_id == campaign.id
-    assert post.platform == request.platform
+    assert post.platform == Platform.TIKTOK
     assert post.url == request.url
 
 

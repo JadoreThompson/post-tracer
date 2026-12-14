@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from campaign.service import CampaignService
 from core.db.session import get_db_session
-from post.service import PostService
+from post.service.post import PostService
 
 
 def get_campaign_service() -> CampaignService:
