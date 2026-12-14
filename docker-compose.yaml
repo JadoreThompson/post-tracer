@@ -1,0 +1,43 @@
+services:
+  init:
+    image: ghcr.io/jadorethompson/media-manager:latest
+    container_name: media-manager-init
+    command: sh -c "touch /app/data/media_manager.db"
+    volumes:
+      - media-manager-data:/app/data
+
+  api:
+    image: ghcr.io/jadorethompson/media-manager:latest
+    container_name: media-manager-api
+    working_dir: /app/src
+    command: uv run uvicorn api.app:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    environment:
+      ANALYTICS_COLLECTOR_ENABLED: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - media-manager-data:/app/data
+    restart: unless-stopped
+
+  poller:
+    image: ghcr.io/jadorethompson/media-manager:latest
+    container_name: media-manager-poller
+    command: uv run src/main.py post analytics poller --interval 10800
+    env_file:
+      - .env
+    depends_on:
+      api:
+        condition: service_started
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - media-manager-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  media-manager-data:
