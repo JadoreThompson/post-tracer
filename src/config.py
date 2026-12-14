@@ -29,15 +29,6 @@ DATABASE_URL = (
 # Ensemble Data API
 ENSEMBLE_DATA_API_KEY = os.environ.get("ENSEMBLE_DATA_API_KEY")
 
-# Analytics collection
-ANALYTICS_COLLECTOR_ENABLED = os.environ.get(
-    "ANALYTICS_COLLECTOR_ENABLED", "false"
-).lower() in ("1", "true", "yes")
-ANALYTICS_POLL_INTERVAL_SECONDS = float(
-    os.environ.get("ANALYTICS_POLL_INTERVAL_SECONDS", "3600")
-)
-
-
 # Logging
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)

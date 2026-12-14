@@ -1,0 +1,12 @@
+# Python-generated files
+
+**pycache**/
+.venv
+
+# Environment variables
+
+.env
+
+# Database files
+
+\*.db
