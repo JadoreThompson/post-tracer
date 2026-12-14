@@ -1,13 +1,15 @@
-import asyncio
+import click
 
-from auth.service.auth import AuthService
+from cli.post import post
 
 
-async def main():
-    service = AuthService()
-    access_token = await service.get_access_token()
-    print(f"Access Token: {access_token}")
+@click.group()
+def cli() -> None:
+    """Media Manager command line interface."""
+
+
+cli.add_command(post)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    cli()

@@ -26,9 +26,7 @@ class Post(Base):
             Platform,
             name="post_platform",
             native_enum=False,
-            values_callable=lambda enum_type: [
-                member.value for member in enum_type
-            ],
+            values_callable=lambda enum_type: [member.value for member in enum_type],
         ),
         nullable=False,
     )
@@ -51,5 +49,33 @@ class Post(Base):
             "campaign_id",
             "url",
             name="uq_posts_campaign_url",
+        ),
+    )
+
+
+class PostSnapshot(Base):
+    """Append-only time-series snapshot of a post's metrics."""
+
+    __tablename__ = "post_snapshots"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    post_id: Mapped[uuid.UUID] = mapped_column(
+        sa.UUID(as_uuid=True),
+        sa.ForeignKey("posts.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    captured_at: Mapped[datetime] = datetime_tz(index=True)
+    views: Mapped[int] = mapped_column(sa.BigInteger, nullable=False, default=0)
+    likes: Mapped[int] = mapped_column(sa.BigInteger, nullable=False, default=0)
+    comments: Mapped[int] = mapped_column(sa.BigInteger, nullable=False, default=0)
+    shares: Mapped[int] = mapped_column(sa.BigInteger, nullable=False, default=0)
+    saves: Mapped[int] = mapped_column(sa.BigInteger, nullable=False, default=0)
+
+    __table_args__ = (
+        sa.Index(
+            "ix_post_snapshots_post_id_captured_at",
+            "post_id",
+            "captured_at",
         ),
     )

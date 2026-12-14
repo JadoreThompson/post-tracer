@@ -3,10 +3,21 @@ import uuid
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.deps import get_db_session_dep, get_post_service
+from api.deps import (
+    get_db_session_dep,
+    get_post_analytics_service,
+    get_post_service,
+)
 from api.schema import PaginatedResponse
+from .service.analytics import PostAnalyticsService
 from .enums import Platform, PostSortField, SortOrder
-from .schema import PostCreate, PostResponse, PostUpdate
+from .schema import (
+    DashboardResponse,
+    PostAnalyticsResponse,
+    PostCreate,
+    PostResponse,
+    PostUpdate,
+)
 from .service.post import PostService
 
 router = APIRouter(prefix="/api/v1/posts", tags=["Posts"])
@@ -56,6 +67,18 @@ async def list_posts(
     )
 
 
+@router.get("/analytics/dashboard", response_model=DashboardResponse)
+async def get_dashboard(
+    campaign_id: uuid.UUID | None = Query(
+        None,
+        description="Only include posts belonging to this campaign.",
+    ),
+    db_sess: AsyncSession = Depends(get_db_session_dep),
+    service: PostAnalyticsService = Depends(get_post_analytics_service),
+):
+    return await service.get_dashboard(db_sess, campaign_id=campaign_id)
+
+
 @router.get("/{id}", response_model=PostResponse)
 async def get_post(
     id: uuid.UUID,
@@ -64,6 +87,15 @@ async def get_post(
 ):
     post = await service.get(id, db_sess)
     return post
+
+
+@router.get("/{id}/analytics", response_model=PostAnalyticsResponse)
+async def get_post_analytics(
+    id: uuid.UUID,
+    db_sess: AsyncSession = Depends(get_db_session_dep),
+    service: PostAnalyticsService = Depends(get_post_analytics_service),
+):
+    return await service.get_post_analytics(id, db_sess)
 
 
 @router.patch("/{id}", response_model=PostResponse)
