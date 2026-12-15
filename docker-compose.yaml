@@ -33,7 +33,7 @@ services:
     <<: *app
     container_name: post-tracer-poller
     working_dir: /app
-    command: uv run src/main.py post analytics poller --interval 10800
+    command: uv run src/main.py post analytics poller --interval 3600
     env_file:
       - .env
     depends_on:
@@ -45,3 +45,4 @@ services:
 
 volumes:
   post-tracer-data:
+    name: post-tracer-data
