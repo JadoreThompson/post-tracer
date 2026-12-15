@@ -130,16 +130,10 @@ async def test_get_post_analytics_returns_empty_windows_without_snapshots(
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_dashboard_aggregates_posts_and_windows(
-    post_service, campaign_service
-):
+async def test_dashboard_aggregates_posts_and_windows(post_service, campaign_service):
     uploaded_at = datetime.now(UTC) - timedelta(hours=50)
-    first = await _seed_post(
-        post_service, campaign_service, uploaded_at=uploaded_at
-    )
-    second = await _seed_post(
-        post_service, campaign_service, uploaded_at=uploaded_at
-    )
+    first = await _seed_post(post_service, campaign_service, uploaded_at=uploaded_at)
+    second = await _seed_post(post_service, campaign_service, uploaded_at=uploaded_at)
     analytics = PostAnalyticsService(post_service, campaign_service)
 
     async with get_db_session() as db_sess:
@@ -202,7 +196,7 @@ async def test_collector_fetches_posts_and_stores_snapshots(
         platforms={Platform.TIKTOK: fake},
     )
 
-    collected = await collector.collect_once()
+    collected = await collector.fetch_analytics()
 
     assert collected == 1
     assert fake.calls == [post.url]

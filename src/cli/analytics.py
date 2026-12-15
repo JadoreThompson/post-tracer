@@ -27,7 +27,7 @@ def post_analytics_poller(interval_seconds: float) -> None:
         "Press Ctrl+C to stop."
     )
     try:
-        asyncio.run(collector.run_periodically())
+        asyncio.run(collector.run())
     except KeyboardInterrupt:
         click.echo("Post analytics poller stopped.")
 

@@ -9,7 +9,7 @@ from post.service.analytics import PostAnalyticsCollector
 from post.router import router as post_router
 
 
-app = FastAPI(title="Media Manager API")
+app = FastAPI(title="Post Tracer API")
 
 # Middlewares
 app.add_middleware(ExceptionHandlerMiddleware)

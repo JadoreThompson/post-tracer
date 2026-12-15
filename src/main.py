@@ -5,7 +5,7 @@ from cli.post import post
 
 @click.group()
 def cli() -> None:
-    """Media Manager command line interface."""
+    """Post Tracer command line interface."""
 
 
 cli.add_command(post)

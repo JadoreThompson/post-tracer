@@ -1,12 +1,19 @@
 # Python-generated files
 
-**pycache**/
-.venv
+**/__pycache__/
+*.py[oc]
+.venv/
+.pytest_cache/
+
+# Version control
+
+.git/
 
 # Environment variables
 
 .env
 
-# Database files
+# Local data and database files
 
-\*.db
+data/
+*.db

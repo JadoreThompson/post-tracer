@@ -1,7 +1,7 @@
 [project]
-name = "media-manager"
+name = "post-tracer"
 version = "0.1.0"
-description = "Add your description here"
+description = "A local backend for tracking social media campaigns, built around TikTok."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

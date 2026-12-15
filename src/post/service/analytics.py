@@ -345,7 +345,7 @@ class PostAnalyticsCollector:
         self.interval_seconds = interval_seconds
         self._logger = logging.getLogger(self.__class__.__name__)
 
-    async def collect_once(self) -> int:
+    async def fetch_analytics(self) -> int:
         async with get_db_session() as db_sess:
             posts = await self.post_service.list_all(db_sess)
 
@@ -382,13 +382,13 @@ class PostAnalyticsCollector:
 
         return collected
 
-    async def run_periodically(
+    async def run(
         self,
         stop_event: asyncio.Event | None = None,
     ) -> None:
         while stop_event is None or not stop_event.is_set():
             try:
-                await self.collect_once()
+                await self.fetch_analytics()
             except Exception:
                 self._logger.exception("Analytics collection cycle failed")
 
