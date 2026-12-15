@@ -12,8 +12,8 @@ class PostException(Exception):
 class PostNotFoundException(PostException):
     """Exception raised when a post cannot be found."""
 
-    def __init__(self):
-        super().__init__("Post not found")
+    def __init__(self, message: str = "Post not found"):
+        super().__init__(message)
 
 
 class PostAlreadyExistsException(PostException):

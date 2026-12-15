@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from socialmedia.exc import SocialMediaResponseException
+from post.exc import PostNotFoundException
 from socialmedia.tiktok import _parse_post
 
 RESPONSE_PATH = (
@@ -59,5 +59,7 @@ def test_parse_post_accepts_single_data_object(payload):
 
 
 def test_parse_post_raises_when_no_post_returned():
-    with pytest.raises(SocialMediaResponseException):
+    with pytest.raises(PostNotFoundException) as exc_info:
         _parse_post({"data": []}, "https://www.tiktok.com/@creator/video/1")
+
+    assert str(exc_info.value) == "Failed to find post"

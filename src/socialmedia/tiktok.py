@@ -5,10 +5,10 @@ from typing import Any
 import aiohttp
 
 from config import ENSEMBLE_DATA_API_KEY
+from post.exc import PostNotFoundException
 from socialmedia.base import SocialMedia
 from socialmedia.exc import (
     SocialMediaRequestException,
-    SocialMediaResponseException,
 )
 from socialmedia.schema import SocialMediaPost
 
@@ -35,7 +35,8 @@ def _parse_post(payload: dict[str, Any], url: str) -> SocialMediaPost:
         post = None
 
     if not isinstance(post, dict):
-        raise SocialMediaResponseException("Ensemble Data returned no TikTok post")
+        logger.error("Ensemble Data returned no TikTok post %s", payload)
+        raise PostNotFoundException("Failed to find post")
 
     statistics = post.get("statistics") or {}
     author = post.get("author") or {}
