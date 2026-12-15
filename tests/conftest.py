@@ -32,6 +32,11 @@ from socialmedia.schema import SocialMediaPost
 class FakeSocialMedia(SocialMedia):
     def __init__(self):
         self.uploaded_at = datetime.now(UTC)
+        self.views = 0
+        self.likes = 0
+        self.comments = 0
+        self.shares = 0
+        self.saves = 0
         self.calls: list[str] = []
 
     async def get_post(self, url: str) -> SocialMediaPost:
@@ -40,6 +45,11 @@ class FakeSocialMedia(SocialMedia):
             external_id=url.rsplit("/", 1)[-1],
             url=url,
             uploaded_at=self.uploaded_at,
+            views=self.views,
+            likes=self.likes,
+            comments=self.comments,
+            shares=self.shares,
+            saves=self.saves,
         )
 
 

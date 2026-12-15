@@ -25,9 +25,11 @@ from post.schema import (
     PostMetrics,
     PostResponse,
     PostSnapshotResponse,
+    PostUrlAnalyticsResponse,
     WindowAnalytics,
 )
 from post.service.post import PostService
+from post.util import detect_platform
 
 logger = logging.getLogger(__name__)
 
@@ -241,6 +243,23 @@ class PostAnalyticsService:
         for snapshot in result.scalars().all():
             grouped[snapshot.post_id].append(PostSnapshotResponse.from_model(snapshot))
         return grouped
+
+    async def fetch_url_analytics(self, url: str) -> PostUrlAnalyticsResponse:
+        """Fetch current metrics for a post URL without persisting anything."""
+        platform = detect_platform(url)
+        fetched = await self.post_service.fetch_post_by_url(url)
+        return PostUrlAnalyticsResponse(
+            platform=platform,
+            url=url,
+            uploaded_at=fetched.uploaded_at,
+            metrics=PostMetrics(
+                views=fetched.views,
+                likes=fetched.likes,
+                comments=fetched.comments,
+                shares=fetched.shares,
+                saves=fetched.saves,
+            ),
+        )
 
     async def get_post_analytics(
         self,

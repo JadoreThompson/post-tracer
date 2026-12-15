@@ -72,6 +72,17 @@ class PostMetrics(BaseModel):
     saves: int = 0
 
 
+class PostUrlAnalyticsRequest(BaseModel):
+    url: PostUrl
+
+
+class PostUrlAnalyticsResponse(BaseModel):
+    platform: Platform
+    url: str
+    uploaded_at: datetime | None = None
+    metrics: PostMetrics
+
+
 class PostSnapshotResponse(BaseModel):
     id: uuid.UUID
     post_id: uuid.UUID

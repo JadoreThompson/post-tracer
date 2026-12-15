@@ -17,6 +17,8 @@ from .schema import (
     PostCreate,
     PostResponse,
     PostUpdate,
+    PostUrlAnalyticsRequest,
+    PostUrlAnalyticsResponse,
 )
 from .service.post import PostService
 
@@ -65,6 +67,14 @@ async def list_posts(
         data=posts,
         has_next=has_next,
     )
+
+
+@router.post("/analytics", response_model=PostUrlAnalyticsResponse)
+async def fetch_post_analytics(
+    body: PostUrlAnalyticsRequest,
+    service: PostAnalyticsService = Depends(get_post_analytics_service),
+):
+    return await service.fetch_url_analytics(body.url)
 
 
 @router.get("/analytics/dashboard", response_model=DashboardResponse)

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from campaign.service import CampaignService
 from socialmedia.base import SocialMedia
 from socialmedia.exc import SocialMediaResponseException
+from socialmedia.schema import SocialMediaPost
 from socialmedia.tiktok import TikTok
 
 from post.enums import Platform, PostSortField, SortOrder
@@ -38,6 +39,12 @@ class PostService:
         if client is None:
             raise UnsupportedPlatformException(platform.value)
         return client
+
+    async def fetch_post_by_url(self, url: str) -> SocialMediaPost:
+        """Fetch the latest post data for a URL without persisting it."""
+        platform = detect_platform(url)
+        client = self._get_platform_client(platform)
+        return await client.get_post(url)
 
     async def _ensure_url_is_available(
         self,

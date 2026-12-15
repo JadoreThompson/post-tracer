@@ -64,6 +64,36 @@ async def test_record_snapshot_persists_snapshot(post_service, campaign_service)
 
 
 @pytest.mark.asyncio(loop_scope="session")
+async def test_fetch_url_analytics_does_not_persist(post_service):
+    url = "https://www.tiktok.com/@creator/video/2000000003"
+    uploaded_at = datetime.now(UTC)
+    post_service.platforms[Platform.TIKTOK] = FakeTikTok(
+        SocialMediaPost(
+            external_id="2000000003",
+            url=url,
+            uploaded_at=uploaded_at,
+            views=321,
+            likes=12,
+            comments=3,
+            shares=4,
+            saves=5,
+        )
+    )
+    analytics = PostAnalyticsService(post_service)
+
+    result = await analytics.fetch_url_analytics(url)
+
+    assert result.platform == Platform.TIKTOK
+    assert result.url == url
+    assert result.uploaded_at == uploaded_at
+    assert result.metrics.views == 321
+    assert result.metrics.likes == 12
+    assert result.metrics.comments == 3
+    assert result.metrics.shares == 4
+    assert result.metrics.saves == 5
+
+
+@pytest.mark.asyncio(loop_scope="session")
 async def test_get_post_analytics_builds_timeline_and_windows(
     post_service, campaign_service
 ):
