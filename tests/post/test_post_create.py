@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from campaign.exc import CampaignNotFoundException
 from core.db.session import get_db_session
-from post.enums import Platform
+from post.enums import Platform, PostStatus
 from post.exc import PostAlreadyExistsException
 from post.model import Post
 from post.schema import PostCreate, PostResponse
@@ -30,6 +30,7 @@ async def test_create_persists_post_and_returns_it(
     assert post.campaign_id == campaign.id
     assert post.platform == Platform.TIKTOK
     assert post.url == request.url
+    assert post.status == PostStatus.ACTIVE
     assert as_utc(post.uploaded_at) == as_utc(uploaded_at)
     assert fake_social_media.calls == [request.url]
 
@@ -40,6 +41,7 @@ async def test_create_persists_post_and_returns_it(
     assert stored.campaign_id == campaign.id
     assert stored.platform == Platform.TIKTOK
     assert stored.url == request.url
+    assert stored.status == PostStatus.ACTIVE
     assert as_utc(stored.uploaded_at) == as_utc(uploaded_at)
 
 

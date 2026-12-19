@@ -10,7 +10,7 @@ from socialmedia.exc import SocialMediaResponseException
 from socialmedia.schema import SocialMediaPost
 from socialmedia.tiktok import TikTok
 
-from post.enums import Platform, PostSortField, SortOrder
+from post.enums import Platform, PostSortField, PostStatus, SortOrder
 from post.exc import (
     PostAlreadyExistsException,
     PostNotFoundException,
@@ -99,6 +99,7 @@ class PostService:
             campaign_id=request.campaign_id,
             platform=platform,
             url=request.url,
+            status=PostStatus.ACTIVE,
             uploaded_at=fetched.uploaded_at,
         )
         db_sess.add(post)
@@ -148,6 +149,20 @@ class PostService:
             [PostResponse.from_model(post) for post in posts[:limit]],
             has_next,
         )
+
+    async def set_status(
+        self,
+        id: uuid.UUID,
+        status: PostStatus,
+        db_sess: AsyncSession,
+    ) -> PostResponse:
+        post = await db_sess.get(Post, id)
+        if post is None:
+            raise PostNotFoundException()
+        post.status = status
+        await db_sess.flush()
+        await db_sess.refresh(post)
+        return PostResponse.from_model(post)
 
     async def update(
         self, id: uuid.UUID, request: PostUpdate, db_sess: AsyncSession

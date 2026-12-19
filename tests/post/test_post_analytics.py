@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from core.db.session import get_db_session
-from post.enums import Platform
+from post.enums import Platform, PostStatus
 from post.schema import PostMetrics, PostUpdate
 from post.service.analytics.collector import PostAnalyticsCollector
 from post.service.analytics.service import PostAnalyticsService
@@ -158,6 +158,7 @@ async def test_get_post_analytics_returns_empty_windows_without_snapshots(
     assert result.timeline == []
     assert result.analytics_24h.metrics is None
     assert result.analytics_48h.metrics is None
+    assert result.status == PostStatus.ACTIVE
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -202,6 +203,7 @@ async def test_dashboard_aggregates_posts_and_windows(post_service, campaign_ser
     assert dashboard.metrics_24h.views == 700
     assert dashboard.metrics_48h.views == 900
     assert len(dashboard.posts) == 2
+    assert all(post.status == PostStatus.ACTIVE for post in dashboard.posts)
 
 
 @pytest.mark.asyncio(loop_scope="session")

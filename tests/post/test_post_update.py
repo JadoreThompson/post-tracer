@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from campaign.exc import CampaignNotFoundException
 from core.db.session import get_db_session
-from post.enums import Platform
+from post.enums import Platform, PostStatus
 from post.exc import PostAlreadyExistsException, PostNotFoundException
 from post.model import Post
 from post.schema import PostUpdate
@@ -220,6 +220,35 @@ async def test_update_raises_when_moving_to_campaign_with_same_url(
                 second_post.id,
                 PostUpdate(campaign_id=first.id),
                 db_sess,
+            )
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_set_status_persists_status(post_service, campaign_service):
+    campaign = await seed_campaign(campaign_service)
+
+    async with get_db_session() as db_sess:
+        post = await post_service.create(make_post_create(campaign.id), db_sess)
+
+    async with get_db_session() as db_sess:
+        result = await post_service.set_status(
+            post.id, PostStatus.NOT_FOUND, db_sess
+        )
+
+    assert result.status == PostStatus.NOT_FOUND
+
+    async with get_db_session() as db_sess:
+        stored = await db_sess.get(Post, post.id)
+
+    assert stored.status == PostStatus.NOT_FOUND
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_set_status_raises_when_post_is_missing(post_service):
+    with pytest.raises(PostNotFoundException):
+        async with get_db_session() as db_sess:
+            await post_service.set_status(
+                uuid.uuid4(), PostStatus.NOT_FOUND, db_sess
             )
 
 

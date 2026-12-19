@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 from pydantic import AfterValidator, BaseModel, StringConstraints
 
-from .enums import Platform
+from .enums import Platform, PostStatus
 from .exc import UnsupportedPlatformException
 from .model import Post, PostSnapshot
 from .util import detect_platform
@@ -47,6 +47,7 @@ class PostResponse(BaseModel):
     campaign_id: uuid.UUID
     platform: Platform
     url: str
+    status: PostStatus
     uploaded_at: datetime
     created_at: datetime
     updated_at: datetime
@@ -58,6 +59,7 @@ class PostResponse(BaseModel):
             campaign_id=post.campaign_id,
             platform=post.platform,
             url=post.url,
+            status=post.status,
             uploaded_at=post.uploaded_at,
             created_at=post.created_at,
             updated_at=post.updated_at,
@@ -121,6 +123,7 @@ class PostAnalyticsResponse(BaseModel):
     campaign_id: uuid.UUID
     platform: Platform
     url: str
+    status: PostStatus
     uploaded_at: datetime
     latest: PostSnapshotResponse | None = None
     timeline: list[PostSnapshotResponse]
@@ -133,6 +136,7 @@ class PostDashboardSummary(BaseModel):
     campaign_id: uuid.UUID
     platform: Platform
     url: str
+    status: PostStatus
     uploaded_at: datetime
     latest: PostSnapshotResponse | None = None
     analytics_24h: WindowAnalytics

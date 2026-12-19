@@ -10,6 +10,12 @@ class Platform(StrEnum):
     THREADS = "threads"
 
 
+class PostStatus(StrEnum):
+    ACTIVE = "active"
+    NOT_FOUND = "not_found"
+    ERROR = "error"
+
+
 class PostSortField(StrEnum):
     UPLOADED_AT = "uploaded_at"
     CREATED_AT = "created_at"

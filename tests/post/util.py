@@ -10,6 +10,7 @@ POST_RESPONSE_FIELDS = {
     "campaign_id",
     "platform",
     "url",
+    "status",
     "uploaded_at",
     "created_at",
     "updated_at",

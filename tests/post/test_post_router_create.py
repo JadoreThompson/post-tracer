@@ -22,6 +22,7 @@ async def test_create_post_returns_created_post(fastapi_client):
     assert set(post) == POST_RESPONSE_FIELDS
     assert post["campaign_id"] == campaign["id"]
     assert post["platform"] == "tiktok"
+    assert post["status"] == "active"
     assert post["url"] == payload["url"]
 
     stored = await fastapi_client.get(f"/api/v1/posts/{post['id']}")
