@@ -157,13 +157,13 @@ class PostAnalyticsService:
 
     def __init__(
         self,
-        post_service: PostService | None = None,
-        campaign_service: CampaignService | None = None,
+        post_service: PostService,
+        campaign_service: CampaignService,
         *,
         window_tolerance: timedelta = DEFAULT_WINDOW_TOLERANCE,
     ):
-        self.post_service = post_service or PostService()
-        self.campaign_service = campaign_service or CampaignService()
+        self.post_service = post_service
+        self.campaign_service = campaign_service
         self.window_tolerance = window_tolerance
 
     async def record_snapshot(

@@ -2,7 +2,12 @@ import asyncio
 
 import click
 
+from campaign.service import CampaignService
+from post.enums import Platform
 from post.service.analytics.collector import PostAnalyticsCollector
+from post.service.analytics.service import PostAnalyticsService
+from post.service.post import PostService
+from socialmedia.factory import get_tiktok_provider
 
 
 @click.group()
@@ -20,7 +25,16 @@ def analytics() -> None:
 )
 def post_analytics_poller(interval_seconds: float) -> None:
     """Periodically fetch tracked posts and store analytics snapshots."""
-    collector = PostAnalyticsCollector(interval_seconds=interval_seconds)
+    campaign_service = CampaignService()
+    platforms = {Platform.TIKTOK: get_tiktok_provider()}
+    post_service = PostService(campaign_service, platforms)
+    analytics_service = PostAnalyticsService(post_service, campaign_service)
+    collector = PostAnalyticsCollector(
+        post_service,
+        analytics_service,
+        platforms,
+        interval_seconds=interval_seconds,
+    )
 
     click.echo(
         f"Starting post analytics poller (interval: {interval_seconds:g}s). "

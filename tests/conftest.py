@@ -77,8 +77,8 @@ def fake_social_media() -> FakeSocialMedia:
 
 
 @pytest.fixture
-def post_service(fake_social_media) -> PostService:
-    return PostService(platforms={Platform.TIKTOK: fake_social_media})
+def post_service(campaign_service, fake_social_media) -> PostService:
+    return PostService(campaign_service, {Platform.TIKTOK: fake_social_media})
 
 
 @pytest_asyncio.fixture(loop_scope="session", autouse=True)
@@ -109,7 +109,7 @@ async def fastapi_client(fake_social_media):
     from api.deps import get_post_service
 
     app.dependency_overrides[get_post_service] = lambda: PostService(
-        CampaignService(), platforms={Platform.TIKTOK: fake_social_media}
+        CampaignService(), {Platform.TIKTOK: fake_social_media}
     )
     try:
         async with LifespanManager(app=app):

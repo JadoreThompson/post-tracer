@@ -71,7 +71,7 @@ async def test_record_snapshot_persists_snapshot(post_service, campaign_service)
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_fetch_url_analytics_does_not_persist(post_service):
+async def test_fetch_url_analytics_does_not_persist(post_service, campaign_service):
     url = "https://www.tiktok.com/@creator/video/2000000003"
     uploaded_at = datetime.now(UTC)
     post_service.platforms[Platform.TIKTOK] = FakeTikTok(
@@ -86,7 +86,7 @@ async def test_fetch_url_analytics_does_not_persist(post_service):
             saves=5,
         )
     )
-    analytics = PostAnalyticsService(post_service)
+    analytics = PostAnalyticsService(post_service, campaign_service)
 
     result = await analytics.fetch_url_analytics(url)
 
