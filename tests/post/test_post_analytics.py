@@ -3,9 +3,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from core.db.session import get_db_session
-from post.service.analytics import PostAnalyticsCollector, PostAnalyticsService
 from post.enums import Platform
 from post.schema import PostMetrics, PostUpdate
+from post.service.analytics.collector import PostAnalyticsCollector
+from post.service.analytics.service import PostAnalyticsService
 from socialmedia.base import SocialMedia
 from socialmedia.schema import SocialMediaPost
 

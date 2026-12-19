@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from api.middleware.exception import ExceptionHandlerMiddleware
 from campaign.router import router as campaign_router
-from post.service.analytics import PostAnalyticsCollector
+from post.service.analytics.collector import PostAnalyticsCollector
 from post.router import router as post_router
 
 

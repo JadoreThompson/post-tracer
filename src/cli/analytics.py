@@ -2,7 +2,7 @@ import asyncio
 
 import click
 
-from post.service.analytics import PostAnalyticsCollector
+from post.service.analytics.collector import PostAnalyticsCollector
 
 
 @click.group()

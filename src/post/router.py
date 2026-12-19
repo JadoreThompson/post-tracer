@@ -9,7 +9,7 @@ from api.deps import (
     get_post_service,
 )
 from api.schema import PaginatedResponse
-from .service.analytics import PostAnalyticsService
+from .service.analytics.service import PostAnalyticsService
 from .enums import Platform, PostSortField, SortOrder
 from .schema import (
     DashboardResponse,
