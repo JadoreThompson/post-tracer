@@ -17,7 +17,8 @@ Each post has a timeline of views, likes, comments, shares, and saves, with 24-h
 - **Posts** - add TikTok posts by URL; Post Tracer detects the platform and fetches post
   metadata (including upload time) through [Ensemble Data](https://ensembledata.com).
 - **Analytics** - a poller records metric snapshots over time, and the API serves per-post
-  timelines plus campaign and global dashboards.
+  timelines plus campaign and global dashboards. Each post stores its latest polling
+  status (`active`, `not_found`, or `error`) so missing or failing posts are visible.
 - **Extensible platforms** - social platforms are behind a provider interface; TikTok is
   implemented today.
 

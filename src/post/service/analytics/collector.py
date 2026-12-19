@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import uuid
 from collections.abc import Mapping
 
 from core.db.session import get_db_session
-from post.enums import Platform
+from post.enums import Platform, PostStatus
+from post.exc import PostNotFoundException
 from post.schema import PostMetrics
 from post.service.analytics.service import PostAnalyticsService
 from post.service.post import PostService
@@ -61,15 +63,37 @@ class PostAnalyticsCollector:
                     await self.analytics_service.record_snapshot(
                         post.id, metrics, db_sess
                     )
+                    await self.post_service.set_status(
+                        post.id, PostStatus.ACTIVE, db_sess
+                    )
                 collected += 1
+            except PostNotFoundException:
+                self._logger.warning(
+                    "Post %s (%s) could not be found",
+                    post.id,
+                    post.url,
+                )
+                await self._set_status(post.id, PostStatus.NOT_FOUND)
             except Exception:
                 self._logger.exception(
                     "Failed to collect analytics for post %s (%s)",
                     post.id,
                     post.url,
                 )
+                await self._set_status(post.id, PostStatus.ERROR)
 
         return collected
+
+    async def _set_status(self, post_id: uuid.UUID, status: PostStatus) -> None:
+        try:
+            async with get_db_session() as db_sess:
+                await self.post_service.set_status(post_id, status, db_sess)
+        except Exception:
+            self._logger.exception(
+                "Failed to update status for post %s to %s",
+                post_id,
+                status.value,
+            )
 
     async def run(
         self,

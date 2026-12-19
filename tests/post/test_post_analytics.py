@@ -4,22 +4,28 @@ import pytest
 
 from core.db.session import get_db_session
 from post.enums import Platform, PostStatus
+from post.exc import PostNotFoundException
 from post.schema import PostMetrics, PostUpdate
 from post.service.analytics.collector import PostAnalyticsCollector
 from post.service.analytics.service import PostAnalyticsService
 from socialmedia.base import SocialMedia
+from socialmedia.exc import SocialMediaRequestException
 from socialmedia.schema import SocialMediaPost
 
 from .util import seed_campaign
 
 
 class FakeTikTok(SocialMedia):
-    def __init__(self, post: SocialMediaPost):
+    def __init__(self, post: SocialMediaPost | None = None, error: Exception | None = None):
         self.post = post
+        self.error = error
         self.calls: list[str] = []
 
     async def get_post(self, url: str) -> SocialMediaPost:
         self.calls.append(url)
+        if self.error is not None:
+            raise self.error
+        assert self.post is not None
         return self.post
 
 
@@ -243,3 +249,90 @@ async def test_collector_fetches_posts_and_stores_snapshots(
     assert result.latest.comments == 7
     assert result.latest.shares == 8
     assert result.latest.saves == 9
+    assert result.status == PostStatus.ACTIVE
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_marks_post_not_found(
+    post_service, campaign_service
+):
+    post = await _seed_post(post_service, campaign_service)
+    fake = FakeTikTok(error=PostNotFoundException("Failed to find post"))
+    analytics = PostAnalyticsService(post_service, campaign_service)
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=analytics,
+        platforms={Platform.TIKTOK: fake},
+    )
+
+    collected = await collector.fetch_analytics()
+
+    assert collected == 0
+    assert fake.calls == [post.url]
+
+    async with get_db_session() as db_sess:
+        result = await analytics.get_post_analytics(post.id, db_sess)
+
+    assert result.status == PostStatus.NOT_FOUND
+    assert result.latest is None
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_recovers_post_status_after_not_found(
+    post_service, campaign_service
+):
+    post = await _seed_post(post_service, campaign_service)
+    analytics = PostAnalyticsService(post_service, campaign_service)
+
+    async with get_db_session() as db_sess:
+        await post_service.set_status(post.id, PostStatus.NOT_FOUND, db_sess)
+
+    fake = FakeTikTok(
+        SocialMediaPost(
+            external_id="123",
+            url=post.url,
+            views=10,
+            likes=2,
+            comments=1,
+            shares=0,
+            saves=0,
+        )
+    )
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=analytics,
+        platforms={Platform.TIKTOK: fake},
+    )
+
+    collected = await collector.fetch_analytics()
+
+    assert collected == 1
+
+    async with get_db_session() as db_sess:
+        result = await analytics.get_post_analytics(post.id, db_sess)
+
+    assert result.status == PostStatus.ACTIVE
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_marks_post_error_on_other_failures(
+    post_service, campaign_service
+):
+    post = await _seed_post(post_service, campaign_service)
+    fake = FakeTikTok(error=SocialMediaRequestException("provider unavailable"))
+    analytics = PostAnalyticsService(post_service, campaign_service)
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=analytics,
+        platforms={Platform.TIKTOK: fake},
+    )
+
+    collected = await collector.fetch_analytics()
+
+    assert collected == 0
+
+    async with get_db_session() as db_sess:
+        result = await analytics.get_post_analytics(post.id, db_sess)
+
+    assert result.status == PostStatus.ERROR
+    assert result.latest is None
