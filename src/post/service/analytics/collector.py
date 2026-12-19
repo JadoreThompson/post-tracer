@@ -12,7 +12,7 @@ from post.schema import PostMetrics
 from post.service.analytics.service import PostAnalyticsService
 from post.service.post import PostService
 from socialmedia.base import SocialMedia
-from socialmedia.tiktok import TikTok
+from socialmedia.factory import get_tiktok_provider
 
 
 class PostAnalyticsCollector:
@@ -31,7 +31,7 @@ class PostAnalyticsCollector:
             self.post_service
         )
         self.platforms = (
-            dict(platforms) if platforms is not None else {Platform.TIKTOK: TikTok()}
+            dict(platforms) if platforms is not None else {Platform.TIKTOK: get_tiktok_provider()}
         )
         self.interval_seconds = interval_seconds
         self._logger = logging.getLogger(self.__class__.__name__)

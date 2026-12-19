@@ -25,6 +25,9 @@ DATABASE_URL = (
 # Ensemble Data API
 ENSEMBLE_DATA_API_KEY = os.environ.get("ENSEMBLE_DATA_API_KEY")
 
+# TikTok provider: "ensembledata" (paid API) or "scraper" (public video page)
+TIKTOK_PROVIDER = os.environ.get("TIKTOK_PROVIDER", "ensembledata").lower()
+
 # Logging
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)

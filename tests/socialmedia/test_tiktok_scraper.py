@@ -6,6 +6,8 @@ import pytest
 
 from post.exc import PostNotFoundException
 from socialmedia.exc import SocialMediaResponseException
+from socialmedia.factory import get_tiktok_provider
+from socialmedia.tiktok import TikTok
 from socialmedia.tiktok_scraper import REHYDRATION_TAG, TikTokScraper, _parse_page
 
 PAGE_PATH = (
@@ -77,3 +79,9 @@ def test_parse_page_reads_legacy_sigi_state():
     assert post.external_id == "1"
     assert post.views == 5
 
+
+def test_factory_selects_provider():
+    assert isinstance(get_tiktok_provider("ensembledata"), TikTok)
+    assert isinstance(get_tiktok_provider("scraper"), TikTokScraper)
+    with pytest.raises(ValueError):
+        get_tiktok_provider("nope")

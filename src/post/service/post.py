@@ -8,7 +8,7 @@ from campaign.service import CampaignService
 from socialmedia.base import SocialMedia
 from socialmedia.exc import SocialMediaResponseException
 from socialmedia.schema import SocialMediaPost
-from socialmedia.tiktok import TikTok
+from socialmedia.factory import get_tiktok_provider
 
 from post.enums import Platform, PostSortField, PostStatus, SortOrder
 from post.exc import (
@@ -31,7 +31,7 @@ class PostService:
         self.platforms = (
             dict(platforms)
             if platforms is not None
-            else {Platform.TIKTOK: TikTok()}
+            else {Platform.TIKTOK: get_tiktok_provider()}
         )
 
     def _get_platform_client(self, platform: Platform) -> SocialMedia:
