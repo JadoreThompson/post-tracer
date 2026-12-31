@@ -9,6 +9,7 @@ services:
     command: >
       sh -c "mkdir -p /app/data &&
              touch /app/data/app.db &&
+             { [ -f alembic.ini ] || cp alembic.ini.example alembic.ini; } &&
              uv run alembic upgrade head"
     volumes:
       - post-tracer-data:/app/data
