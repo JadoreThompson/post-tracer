@@ -1,7 +1,7 @@
 # Python-generated files
 
-**/__pycache__/
-*.py[oc]
+\*_/**pycache**/
+_.py[oc]
 .venv/
 .pytest_cache/
 
@@ -16,4 +16,4 @@
 # Local data and database files
 
 data/
-*.db
+\*.db
