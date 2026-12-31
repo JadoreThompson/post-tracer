@@ -74,6 +74,25 @@ class PostService:
             PostResponse.from_model(post) for post in result.scalars().all()
         ]
 
+    async def list_analytics_enabled(
+        self, db_sess: AsyncSession
+    ) -> list[PostResponse]:
+        """List posts whose campaign has analytics polling enabled."""
+        campaign_ids = await self.campaign_service.list_analytics_enabled_ids(
+            db_sess
+        )
+        if not campaign_ids:
+            return []
+
+        result = await db_sess.execute(
+            select(Post)
+            .where(Post.campaign_id.in_(campaign_ids))
+            .order_by(Post.created_at, Post.id)
+        )
+        return [
+            PostResponse.from_model(post) for post in result.scalars().all()
+        ]
+
     async def create(
         self, request: PostCreate, db_sess: AsyncSession
     ) -> PostResponse:

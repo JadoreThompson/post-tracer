@@ -29,6 +29,14 @@ class CampaignService:
             raise CampaignNotFoundException()
         return CampaignResponse.from_model(campaign)
 
+    async def list_analytics_enabled_ids(
+        self, db_sess: AsyncSession
+    ) -> list[uuid.UUID]:
+        result = await db_sess.execute(
+            select(Campaign.id).where(Campaign.analytics_enabled.is_(True))
+        )
+        return list(result.scalars().all())
+
     async def list(
         self,
         db_sess: AsyncSession,

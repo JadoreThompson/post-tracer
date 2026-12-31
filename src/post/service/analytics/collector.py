@@ -33,7 +33,7 @@ class PostAnalyticsCollector:
 
     async def fetch_analytics(self) -> int:
         async with get_db_session() as db_sess:
-            posts = await self.post_service.list_all(db_sess)
+            posts = await self.post_service.list_analytics_enabled(db_sess)
 
         collected = 0
         for post in posts:
