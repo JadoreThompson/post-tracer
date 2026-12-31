@@ -16,6 +16,7 @@ class CampaignService:
         campaign = Campaign(
             name=request.name,
             description=request.description,
+            analytics_enabled=request.analytics_enabled,
         )
         db_sess.add(campaign)
         await db_sess.flush()
@@ -73,6 +74,9 @@ class CampaignService:
 
         if "description" in request.model_fields_set:
             campaign.description = request.description
+
+        if request.analytics_enabled is not None:
+            campaign.analytics_enabled = request.analytics_enabled
 
         await db_sess.flush()
         await db_sess.refresh(campaign)

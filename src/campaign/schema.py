@@ -17,17 +17,20 @@ CampaignName = Annotated[
 class CampaignCreate(BaseModel):
     name: CampaignName = Field(..., min_length=1)
     description: str | None = None
+    analytics_enabled: bool = True
 
 
 class CampaignUpdate(BaseModel):
     name: CampaignName | None = None
     description: str | None = None
+    analytics_enabled: bool | None = None
 
 
 class CampaignResponse(BaseModel):
     id: uuid.UUID
     name: str
     description: str | None
+    analytics_enabled: bool
     created_at: datetime
     updated_at: datetime
 
@@ -37,6 +40,7 @@ class CampaignResponse(BaseModel):
             id=campaign.id,
             name=campaign.name,
             description=campaign.description,
+            analytics_enabled=campaign.analytics_enabled,
             created_at=campaign.created_at,
             updated_at=campaign.updated_at,
         )
