@@ -6,6 +6,7 @@ CAMPAIGN_RESPONSE_FIELDS = {
     "id",
     "name",
     "description",
+    "analytics_enabled",
     "created_at",
     "updated_at",
 }

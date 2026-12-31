@@ -336,3 +336,107 @@ async def test_collector_marks_post_error_on_other_failures(
 
     assert result.status == PostStatus.ERROR
     assert result.latest is None
+
+
+async def _disable_campaign_analytics(campaign_service, campaign_id, enabled=False):
+    from campaign.schema import CampaignUpdate
+
+    async with get_db_session() as db_sess:
+        await campaign_service.update(
+            campaign_id, CampaignUpdate(analytics_enabled=enabled), db_sess
+        )
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_list_analytics_enabled_excludes_disabled_campaign_posts(
+    post_service, campaign_service
+):
+    enabled_post = await _seed_post(post_service, campaign_service)
+    disabled_post = await _seed_post(post_service, campaign_service)
+    await _disable_campaign_analytics(campaign_service, disabled_post.campaign_id)
+
+    async with get_db_session() as db_sess:
+        posts = await post_service.list_analytics_enabled(db_sess)
+
+    ids = [post.id for post in posts]
+    assert enabled_post.id in ids
+    assert disabled_post.id not in ids
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_list_analytics_enabled_returns_empty_when_all_disabled(
+    post_service, campaign_service
+):
+    post = await _seed_post(post_service, campaign_service)
+    await _disable_campaign_analytics(campaign_service, post.campaign_id)
+
+    async with get_db_session() as db_sess:
+        posts = await post_service.list_analytics_enabled(db_sess)
+
+    assert posts == []
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_skips_posts_of_disabled_campaigns(
+    post_service, campaign_service
+):
+    enabled_post = await _seed_post(post_service, campaign_service)
+    disabled_post = await _seed_post(post_service, campaign_service)
+    await _disable_campaign_analytics(campaign_service, disabled_post.campaign_id)
+
+    async with get_db_session() as db_sess:
+        await post_service.set_status(disabled_post.id, PostStatus.ERROR, db_sess)
+
+    fake = FakeTikTok(
+        SocialMediaPost(external_id="1", url="x", views=5, likes=1)
+    )
+    analytics = PostAnalyticsService(post_service, campaign_service)
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=analytics,
+        platforms={Platform.TIKTOK: fake},
+    )
+
+    collected = await collector.fetch_analytics()
+
+    assert collected == 1
+    assert fake.calls == [enabled_post.url]
+
+    async with get_db_session() as db_sess:
+        skipped = await analytics.get_post_analytics(disabled_post.id, db_sess)
+        polled = await analytics.get_post_analytics(enabled_post.id, db_sess)
+
+    assert skipped.timeline == []
+    assert skipped.status == PostStatus.ERROR
+    assert polled.latest is not None
+    assert polled.latest.views == 5
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_resumes_after_campaign_analytics_reenabled(
+    post_service, campaign_service
+):
+    post = await _seed_post(post_service, campaign_service)
+    await _disable_campaign_analytics(campaign_service, post.campaign_id)
+
+    fake = FakeTikTok(SocialMediaPost(external_id="1", url=post.url, views=7))
+    analytics = PostAnalyticsService(post_service, campaign_service)
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=analytics,
+        platforms={Platform.TIKTOK: fake},
+    )
+
+    assert await collector.fetch_analytics() == 0
+    assert fake.calls == []
+
+    await _disable_campaign_analytics(campaign_service, post.campaign_id, enabled=True)
+
+    assert await collector.fetch_analytics() == 1
+    assert fake.calls == [post.url]
+
+    async with get_db_session() as db_sess:
+        result = await analytics.get_post_analytics(post.id, db_sess)
+
+    assert len(result.timeline) == 1
+    assert result.latest.views == 7
