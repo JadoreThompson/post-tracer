@@ -43,6 +43,23 @@ services:
       - post-tracer-data:/app/data
     restart: unless-stopped
 
+  act:
+    image: alpine
+    working_dir: /repo
+    entrypoint:
+      - sh
+      - -c
+      - |
+        wget -qO- https://github.com/nektos/act/releases/latest/download/act_Linux_x86_64.tar.gz | tar xz -C /usr/local/bin act &&
+        act "$$@" --secret-file /act/.secrets --var-file /act/.vars -P ubuntu-latest=catthehacker/ubuntu:act-latest
+      - act
+    # command: ["push", "-W", ".github/workflows/ci.yaml", "-j", "test"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/repo
+      - ./.github/.secrets:/act/.secrets:ro
+      - ./.github/.vars:/act/.vars:ro
+
 volumes:
   post-tracer-data:
     name: post-tracer-data
