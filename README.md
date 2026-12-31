@@ -79,6 +79,11 @@ uv run src/main.py post analytics poller --interval 10800
 The interval is in seconds (`10800` = 3 hours). The poller fetches every tracked post and
 stores a new metrics snapshot.
 
+Polling can be turned off per campaign by setting `analytics_enabled` to `false` (on
+create, or later via `PATCH /api/v1/campaigns/{id}`). The poller skips posts in disabled
+campaigns entirely: no fetches, no new snapshots and no status changes. Existing snapshots
+are kept, and polling resumes on the next cycle once the campaign is re-enabled.
+
 ## Run with Docker Compose
 
 1. Create `.env` from `.env.example` and set `ENSEMBLE_DATA_API_KEY`.
