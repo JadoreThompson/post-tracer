@@ -79,6 +79,11 @@ uv run src/main.py post analytics poller --interval 10800
 The interval is in seconds (`10800` = 3 hours). The poller fetches every tracked post and
 stores a new metrics snapshot.
 
+Requests within a cycle are spread evenly over a window (`--spread`, in seconds, default
+`600` = 10 minutes) rather than fired all at once, to go easy on the TikTok scraper. With 20
+posts and the default spread, one post is fetched every 30 seconds. Use `--spread 0` to
+disable throttling.
+
 Polling can be turned off per campaign by setting `analytics_enabled` to `false` (on
 create, or later via `PATCH /api/v1/campaigns/{id}`). The poller skips posts in disabled
 campaigns entirely: no fetches, no new snapshots and no status changes. Existing snapshots
