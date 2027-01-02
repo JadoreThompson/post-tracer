@@ -23,7 +23,15 @@ def analytics() -> None:
     help=("Seconds between poll cycles"),
     required=True,
 )
-def post_analytics_poller(interval_seconds: float) -> None:
+@click.option(
+    "--spread",
+    "spread_seconds",
+    type=click.FloatRange(min=0),
+    default=600,
+    show_default=True,
+    help="Seconds to spread each cycle's requests across (0 sends them all at once)",
+)
+def post_analytics_poller(interval_seconds: float, spread_seconds: float) -> None:
     """Periodically fetch tracked posts and store analytics snapshots."""
     campaign_service = CampaignService()
     platforms = {Platform.TIKTOK: get_tiktok_provider()}
@@ -34,10 +42,12 @@ def post_analytics_poller(interval_seconds: float) -> None:
         analytics_service,
         platforms,
         interval_seconds=interval_seconds,
+        spread_seconds=spread_seconds,
     )
 
     click.echo(
-        f"Starting post analytics poller (interval: {interval_seconds:g}s). "
+        f"Starting post analytics poller (interval: {interval_seconds:g}s, "
+        f"spread: {spread_seconds:g}s). "
         "Press Ctrl+C to stop."
     )
     try:
