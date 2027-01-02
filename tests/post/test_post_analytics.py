@@ -440,3 +440,144 @@ async def test_collector_resumes_after_campaign_analytics_reenabled(
 
     assert len(result.timeline) == 1
     assert result.latest.views == 7
+
+
+def _metrics_post(url: str = "x") -> SocialMediaPost:
+    return SocialMediaPost(external_id="1", url=url, views=1)
+
+
+@pytest.fixture
+def recorded_sleeps(monkeypatch):
+    import asyncio
+
+    real_sleep = asyncio.sleep
+    sleeps: list[float] = []
+
+    async def fake_sleep(seconds, *args, **kwargs):
+        sleeps.append(seconds)
+        await real_sleep(0)
+
+    monkeypatch.setattr(
+        "post.service.analytics.collector.asyncio.sleep", fake_sleep
+    )
+    return sleeps
+
+
+def test_collector_defaults_spread_to_ten_minutes(post_service, campaign_service):
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=PostAnalyticsService(post_service, campaign_service),
+        platforms={},
+    )
+
+    assert collector.spread_seconds == 600
+
+
+def test_collector_rejects_negative_spread(post_service, campaign_service):
+    with pytest.raises(ValueError):
+        PostAnalyticsCollector(
+            post_service=post_service,
+            analytics_service=PostAnalyticsService(post_service, campaign_service),
+            platforms={},
+            spread_seconds=-1,
+        )
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_spreads_requests_across_window(
+    post_service, campaign_service, recorded_sleeps
+):
+    posts = [await _seed_post(post_service, campaign_service) for _ in range(3)]
+    fake = FakeTikTok(_metrics_post())
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=PostAnalyticsService(post_service, campaign_service),
+        platforms={Platform.TIKTOK: fake},
+        spread_seconds=30,
+    )
+
+    collected = await collector.fetch_analytics()
+
+    assert collected == 3
+    assert sorted(fake.calls) == sorted(post.url for post in posts)
+    assert recorded_sleeps == [10, 10]
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_does_not_wait_for_single_post(
+    post_service, campaign_service, recorded_sleeps
+):
+    await _seed_post(post_service, campaign_service)
+    fake = FakeTikTok(_metrics_post())
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=PostAnalyticsService(post_service, campaign_service),
+        platforms={Platform.TIKTOK: fake},
+    )
+
+    assert await collector.fetch_analytics() == 1
+    assert recorded_sleeps == []
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_zero_spread_fires_without_waiting(
+    post_service, campaign_service, recorded_sleeps
+):
+    for _ in range(2):
+        await _seed_post(post_service, campaign_service)
+    fake = FakeTikTok(_metrics_post())
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=PostAnalyticsService(post_service, campaign_service),
+        platforms={Platform.TIKTOK: fake},
+        spread_seconds=0,
+    )
+
+    assert await collector.fetch_analytics() == 2
+    assert recorded_sleeps == []
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_spread_ignores_posts_without_provider(
+    post_service, campaign_service, recorded_sleeps
+):
+    for _ in range(2):
+        await _seed_post(post_service, campaign_service)
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=PostAnalyticsService(post_service, campaign_service),
+        platforms={},
+        spread_seconds=30,
+    )
+
+    assert await collector.fetch_analytics() == 0
+    assert recorded_sleeps == []
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_collector_stops_spreading_when_stop_event_set(
+    post_service, campaign_service
+):
+    import asyncio
+
+    for _ in range(3):
+        await _seed_post(post_service, campaign_service)
+    stop_event = asyncio.Event()
+
+    class StoppingTikTok(FakeTikTok):
+        async def get_post(self, url: str) -> SocialMediaPost:
+            stop_event.set()
+            return await super().get_post(url)
+
+    fake = StoppingTikTok(_metrics_post())
+    collector = PostAnalyticsCollector(
+        post_service=post_service,
+        analytics_service=PostAnalyticsService(post_service, campaign_service),
+        platforms={Platform.TIKTOK: fake},
+        spread_seconds=600,
+    )
+
+    collected = await asyncio.wait_for(collector.fetch_analytics(stop_event), 5)
+
+    assert collected == 1
+    assert len(fake.calls) == 1
